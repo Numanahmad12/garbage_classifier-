@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Real-time garbage classification using your webcam and AI. Identify Plastic, Paper, Glass, Metal, Organic, and E-waste instantly in your browser." />
+  <title>EcoLens — AI Garbage Classifier</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- TensorFlow.js + MobileNet -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0/dist/mobilenet.min.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== Animated Background Particles ===== -->
+  <div class="bg-particles" id="bgParticles" aria-hidden="true"></div>
+
+  <!-- ===== Header ===== -->
+  <header id="app-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">🌿</span>
+        <h1>Eco<span class="accent">Lens</span></h1>
+      </div>
+      <p class="tagline">AI-Powered Garbage Classification — 100% Client-Side</p>
+    </div>
+  </header>
+
+  <!-- ===== Main Content ===== -->
+  <main id="app-main">
+
+    <!-- Intro / Permission Screen -->
+    <section id="intro-section" class="card glass-card">
+      <div class="intro-content">
+        <div class="intro-icon-ring">
+          <span class="intro-icon">📷</span>
+        </div>
+        <h2>Classify Waste in Real-Time</h2>
+        <p>Point your camera at any object and let AI identify whether it's <strong>Plastic</strong>, <strong>Paper</strong>, <strong>Glass</strong>, <strong>Metal</strong>, <strong>Organic</strong>, or <strong>E-waste</strong>.</p>
+        <button id="start-btn" class="btn-primary" aria-label="Start camera and begin classification">
+          <span class="btn-icon">⚡</span>
+          Launch Camera
+        </button>
+        <p class="privacy-note">🔒 Everything runs locally. No data leaves your device.</p>
+      </div>
+    </section>
+
+    <!-- Classifier Screen (hidden initially) -->
+    <section id="classifier-section" class="hidden">
+
+      <div class="video-container" id="video-container">
+        <!-- Webcam Video -->
+        <video id="webcam" autoplay playsinline muted></video>
+
+        <!-- Overlay: classification result -->
+        <div id="overlay" class="overlay">
+          <div id="overlay-category" class="overlay-category">Initializing…</div>
+          <div id="overlay-confidence" class="overlay-confidence">—</div>
+        </div>
+
+        <!-- Scanning animation line -->
+        <div class="scan-line" id="scan-line"></div>
+
+        <!-- Loading spinner -->
+        <div id="loading-spinner" class="spinner-wrapper">
+          <div class="spinner"></div>
+          <p>Loading AI Model…</p>
+        </div>
+      </div>
+
+      <!-- Results Panel -->
+      <div class="results-panel glass-card" id="results-panel">
+        <h3>Classification Results</h3>
+
+        <div class="result-main" id="result-main">
+          <div class="result-icon" id="result-icon">♻️</div>
+          <div class="result-details">
+            <span class="result-label" id="result-label">Waiting…</span>
+            <span class="result-raw" id="result-raw"></span>
+          </div>
+        </div>
+
+        <div class="confidence-bar-wrapper">
+          <div class="confidence-bar" id="confidence-bar">
+            <div class="confidence-fill" id="confidence-fill" style="width: 0%"></div>
+          </div>
+          <span class="confidence-text" id="confidence-text">0%</span>
+        </div>
+
+        <!-- All categories breakdown -->
+        <div class="categories-grid" id="categories-grid">
+          <div class="cat-chip" data-category="plastic">
+            <span class="cat-dot" style="--cat-color: #3B82F6"></span>Plastic
+          </div>
+          <div class="cat-chip" data-category="paper">
+            <span class="cat-dot" style="--cat-color: #F59E0B"></span>Paper
+          </div>
+          <div class="cat-chip" data-category="glass">
+            <span class="cat-dot" style="--cat-color: #8B5CF6"></span>Glass
+          </div>
+          <div class="cat-chip" data-category="metal">
+            <span class="cat-dot" style="--cat-color: #6B7280"></span>Metal
+          </div>
+          <div class="cat-chip" data-category="organic">
+            <span class="cat-dot" style="--cat-color: #10B981"></span>Organic
+          </div>
+          <div class="cat-chip" data-category="ewaste">
+            <span class="cat-dot" style="--cat-color: #EF4444"></span>E-Waste
+          </div>
+        </div>
+
+        <!-- History -->
+        <div class="history-section">
+          <h4>Recent Detections</h4>
+          <ul id="history-list" class="history-list">
+            <li class="history-empty">No detections yet…</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls-bar">
+        <button id="toggle-camera-btn" class="btn-secondary" aria-label="Switch camera">
+          🔄 Switch Camera
+        </button>
+        <button id="snapshot-btn" class="btn-secondary" aria-label="Take snapshot">
+          📸 Snapshot
+        </button>
+        <button id="stop-btn" class="btn-danger" aria-label="Stop camera">
+          ⏹ Stop
+        </button>
+      </div>
+
+    </section>
+
+    <!-- Error State -->
+    <section id="error-section" class="card glass-card hidden">
+      <div class="error-content">
+        <span class="error-icon">⚠️</span>
+        <h2>Camera Access Denied</h2>
+        <p id="error-message">We couldn't access your camera. Please allow camera permissions in your browser settings and try again.</p>
+        <button id="retry-btn" class="btn-primary" aria-label="Retry camera access">
+          🔄 Try Again
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== Footer ===== -->
+  <footer id="app-footer">
+    <p>Built with 🌱 using <strong>TensorFlow.js</strong> &amp; <strong>MobileNet</strong> · Runs 100% in your browser</p>
+  </footer>
+
+  <!-- Hidden canvas for snapshot -->
+  <canvas id="snapshot-canvas" class="hidden"></canvas>
+
+  <script src="script.js"></script>
+</body>
+</html>
